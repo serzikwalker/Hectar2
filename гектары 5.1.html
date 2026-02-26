@@ -1,0 +1,1725 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>Гектары Google Sync 🌾</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <!-- Google API Client -->
+    <script src="https://apis.google.com/js/api.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f0f2f5;
+            min-height: 100vh;
+            padding: 12px;
+        }
+
+        .app {
+            max-width: 100%;
+            margin: 0 auto;
+        }
+
+        /* Верхняя панель */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .logo {
+            font-weight: 700;
+            font-size: 20px;
+            background: linear-gradient(135deg, #2563eb, #7c3aed);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .icon-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            background: white;
+            border: none;
+            font-size: 18px;
+            color: #2563eb;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .icon-btn:active {
+            transform: scale(0.95);
+            background: #f8fafc;
+        }
+
+        /* Индикатор Google Диска */
+        .google-status {
+            background: white;
+            border-radius: 30px;
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            cursor: pointer;
+        }
+
+        .google-status.connected {
+            background: #e6f4ea;
+            color: #137333;
+        }
+
+        .google-status.syncing {
+            background: #e8f0fe;
+            color: #1a73e8;
+        }
+
+        .google-status.error {
+            background: #fce8e8;
+            color: #c5221f;
+        }
+
+        .google-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #5f6368;
+        }
+
+        .google-status.connected .google-dot {
+            background: #137333;
+            animation: pulse 2s infinite;
+        }
+
+        .google-status.syncing .google-dot {
+            background: #1a73e8;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.2); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        /* Модалка Google */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 24px;
+            padding: 24px;
+            width: 90%;
+            max-width: 400px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .close-btn {
+            font-size: 24px;
+            cursor: pointer;
+            color: #94a3b8;
+        }
+
+        .google-btn {
+            background: #1a73e8;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            padding: 12px 24px;
+            font-weight: 600;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        .google-btn:active {
+            background: #1557b0;
+            transform: scale(0.98);
+        }
+
+        .google-btn.secondary {
+            background: #e8f0fe;
+            color: #1a73e8;
+        }
+
+        .sync-info {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 16px;
+            margin: 16px 0;
+            font-size: 13px;
+        }
+
+        .sync-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .sync-label {
+            color: #5f6368;
+        }
+
+        .sync-value {
+            font-weight: 600;
+            color: #1a73e8;
+        }
+
+        /* Статистика */
+        .stats-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .stat-item {
+            background: white;
+            padding: 12px;
+            border-radius: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: #64748b;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .stat-small {
+            font-size: 12px;
+            color: #2563eb;
+            margin-top: 4px;
+        }
+
+        /* Быстрое добавление */
+        .quick-add {
+            background: white;
+            border-radius: 20px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+
+        .quick-add-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #0f172a;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .input-group {
+            flex: 1;
+            min-width: 120px;
+        }
+
+        .input-group label {
+            font-size: 11px;
+            color: #64748b;
+            margin-bottom: 2px;
+            display: block;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: #2563eb;
+        }
+
+        .day-toggle {
+            display: flex;
+            background: #f1f5f9;
+            border-radius: 12px;
+            padding: 3px;
+            margin: 12px 0;
+        }
+
+        .day-option {
+            flex: 1;
+            padding: 8px;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 500;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .day-option.active {
+            background: white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            color: #2563eb;
+        }
+
+        .add-btn {
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 14px;
+            padding: 12px 20px;
+            font-weight: 600;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            width: 100%;
+            justify-content: center;
+            margin-top: 8px;
+        }
+
+        .add-btn:active {
+            background: #1d4ed8;
+            transform: scale(0.98);
+        }
+
+        /* Фильтры */
+        .filters {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .filter-chip {
+            background: white;
+            padding: 8px 16px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #475569;
+            white-space: nowrap;
+            border: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .filter-chip select {
+            background: transparent;
+            border: none;
+            font-size: 13px;
+            font-weight: 500;
+            color: inherit;
+            outline: none;
+        }
+
+        /* Список записей */
+        .entries-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .entry-card {
+            background: white;
+            border-radius: 16px;
+            padding: 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+            border: 1px solid #f1f5f9;
+        }
+
+        .entry-date {
+            min-width: 45px;
+            text-align: center;
+        }
+
+        .entry-date-day {
+            font-size: 18px;
+            font-weight: 700;
+            color: #0f172a;
+            line-height: 1.2;
+        }
+
+        .entry-date-month {
+            font-size: 11px;
+            color: #64748b;
+            text-transform: uppercase;
+        }
+
+        .entry-info {
+            flex: 1;
+        }
+
+        .entry-main {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+
+        .entry-hectares {
+            font-weight: 700;
+            color: #0f172a;
+            font-size: 15px;
+        }
+
+        .entry-amount {
+            font-size: 15px;
+            font-weight: 600;
+            color: #2563eb;
+        }
+
+        .entry-type {
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 20px;
+            background: #f1f5f9;
+            color: #475569;
+            display: inline-block;
+        }
+
+        .entry-type.weekend {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .entry-actions {
+            display: flex;
+            gap: 6px;
+        }
+
+        .entry-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            border: none;
+            background: #f8fafc;
+            color: #64748b;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .entry-btn.edit:active {
+            background: #f59e0b;
+            color: white;
+        }
+
+        .entry-btn.delete:active {
+            background: #ef4444;
+            color: white;
+        }
+
+        /* Блок месяцев */
+        .months-section {
+            background: white;
+            border-radius: 24px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .months-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .month-card {
+            background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+            border-radius: 16px;
+            padding: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 2px solid transparent;
+        }
+
+        .month-card.active {
+            border-color: #2563eb;
+            background: white;
+            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.15);
+        }
+
+        .month-card:active {
+            transform: scale(0.98);
+        }
+
+        .month-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .month-name {
+            font-weight: 700;
+            color: #0f172a;
+            font-size: 15px;
+        }
+
+        .month-year {
+            font-size: 11px;
+            color: #64748b;
+            background: white;
+            padding: 2px 6px;
+            border-radius: 12px;
+        }
+
+        .month-stats {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .month-stat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+        }
+
+        .month-stat-label {
+            color: #64748b;
+        }
+
+        .month-stat-value {
+            font-weight: 600;
+            color: #2563eb;
+        }
+
+        .month-stat-value.hectares {
+            color: #0f172a;
+        }
+
+        .month-detail {
+            background: linear-gradient(135deg, #f8fafc, #ffffff);
+            border-radius: 20px;
+            padding: 16px;
+            margin-top: 16px;
+        }
+
+        .detail-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .detail-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .detail-badges {
+            display: flex;
+            gap: 8px;
+        }
+
+        .badge {
+            background: #e2e8f0;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #475569;
+        }
+
+        .badge.weekday {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .badge.weekend {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .detail-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .detail-stat-card {
+            background: white;
+            border-radius: 16px;
+            padding: 14px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+        }
+
+        .detail-stat-label {
+            font-size: 12px;
+            color: #64748b;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .detail-stat-number {
+            font-size: 24px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .detail-stat-desc {
+            font-size: 11px;
+            color: #10b981;
+            margin-top: 4px;
+        }
+
+        .month-entries-list {
+            max-height: 250px;
+            overflow-y: auto;
+            margin-top: 12px;
+        }
+
+        .month-entry-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .month-entry-date {
+            font-size: 13px;
+            font-weight: 500;
+            color: #64748b;
+        }
+
+        .month-entry-details {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .month-entry-ha {
+            font-size: 13px;
+            font-weight: 600;
+            color: #0f172a;
+        }
+
+        .month-entry-amount {
+            font-size: 14px;
+            font-weight: 700;
+            color: #2563eb;
+            min-width: 70px;
+            text-align: right;
+        }
+
+        /* Уведомление */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            background: #1e293b;
+            color: white;
+            padding: 14px 20px;
+            border-radius: 30px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transform: translateY(150%);
+            transition: transform 0.3s;
+            z-index: 3000;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+
+        .toast.show {
+            transform: translateY(0);
+        }
+
+        .toast.success {
+            background: #10b981;
+        }
+
+        .toast.error {
+            background: #ef4444;
+        }
+
+        #excelFile {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <!-- Верхняя панель -->
+        <div class="top-bar">
+            <div class="logo">
+                <i class="fas fa-tractor"></i> Гектары Google
+            </div>
+            <div style="display: flex; gap: 6px; align-items: center;">
+                <!-- Статус Google Диска -->
+                <div class="google-status" id="googleStatus" onclick="openGoogleModal()">
+                    <span class="google-dot"></span>
+                    <span id="googleStatusText">Google Диск</span>
+                </div>
+                
+                <div class="action-buttons">
+                    <button class="icon-btn" onclick="exportToExcel()" title="Excel"><i class="fas fa-file-excel"></i></button>
+                    <button class="icon-btn" onclick="importFromExcel()" title="Загрузить Excel"><i class="fas fa-upload"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Статистика -->
+        <div class="stats-row">
+            <div class="stat-item">
+                <div class="stat-label"><i class="fas fa-calendar"></i> Текущий месяц</div>
+                <div class="stat-value" id="currentMonthEarn">0 ₽</div>
+                <div class="stat-small" id="currentMonthHectares">0 га</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label"><i class="fas fa-chart-line"></i> Всего</div>
+                <div class="stat-value" id="totalEarn">0 ₽</div>
+                <div class="stat-small" id="totalHectares">0 га</div>
+            </div>
+        </div>
+
+        <!-- Быстрое добавление -->
+        <div class="quick-add">
+            <div class="quick-add-title">
+                <i class="fas fa-plus-circle" style="color: #2563eb;"></i> Новая запись
+            </div>
+            <div class="input-row">
+                <div class="input-group">
+                    <label>Дата</label>
+                    <input type="date" class="input-field" id="newDate" value="2026-02-25">
+                </div>
+                <div class="input-group">
+                    <label>Га</label>
+                    <input type="number" class="input-field" id="newHectares" step="0.01" min="0" value="1">
+                </div>
+            </div>
+            
+            <div class="day-toggle" id="dayToggle">
+                <div class="day-option active" data-type="weekday" onclick="setDayType('weekday')">Будни 2.75</div>
+                <div class="day-option" data-type="weekend" onclick="setDayType('weekend')">Выходной 4.125</div>
+            </div>
+
+            <button class="add-btn" onclick="addEntry()">
+                <i class="fas fa-plus"></i> Добавить запись
+            </button>
+        </div>
+
+        <!-- Фильтры -->
+        <div class="filters">
+            <div class="filter-chip">
+                <i class="fas fa-calendar"></i>
+                <select id="monthFilter" onchange="applyFilters()">
+                    <option value="all">Все месяцы</option>
+                    <option value="0">Январь</option>
+                    <option value="1">Февраль</option>
+                    <option value="2">Март</option>
+                    <option value="3">Апрель</option>
+                    <option value="4">Май</option>
+                    <option value="5">Июнь</option>
+                    <option value="6">Июль</option>
+                    <option value="7">Август</option>
+                    <option value="8">Сентябрь</option>
+                    <option value="9">Октябрь</option>
+                    <option value="10">Ноябрь</option>
+                    <option value="11">Декабрь</option>
+                </select>
+            </div>
+            <div class="filter-chip">
+                <i class="fas fa-sort"></i>
+                <select id="sortBy" onchange="applyFilters()">
+                    <option value="date">По дате</option>
+                    <option value="hectares">По гектарам</option>
+                    <option value="amount">По сумме</option>
+                </select>
+            </div>
+            <div class="filter-chip" onclick="toggleSortOrder()">
+                <i class="fas fa-arrow-down" id="sortIcon"></i>
+                <span id="sortOrderText">убыв</span>
+            </div>
+            <div class="filter-chip">
+                <i class="fas fa-search"></i>
+                <input type="text" placeholder="Поиск..." id="searchInput" oninput="applyFilters()" style="background: transparent; border: none; outline: none; width: 80px;">
+            </div>
+        </div>
+
+        <!-- Список записей -->
+        <div class="entries-list" id="entriesList"></div>
+
+        <!-- Блок месяцев -->
+        <div class="months-section">
+            <div class="section-title">
+                <i class="fas fa-calendar-alt" style="color: #2563eb;"></i> 
+                Детальная статистика по месяцам
+            </div>
+            
+            <div class="months-grid" id="monthsGrid"></div>
+
+            <div class="month-detail" id="monthDetail" style="display: none;">
+                <div class="detail-header">
+                    <div class="detail-title" id="selectedMonthTitle">Январь 2026</div>
+                    <div class="detail-badges" id="monthBadges"></div>
+                </div>
+
+                <div class="detail-stats">
+                    <div class="detail-stat-card">
+                        <div class="detail-stat-label"><i class="fas fa-ruler"></i> Всего гектаров</div>
+                        <div class="detail-stat-number" id="monthTotalHa">0</div>
+                        <div class="detail-stat-desc" id="monthAvgHa">среднее 0 га/день</div>
+                    </div>
+                    <div class="detail-stat-card">
+                        <div class="detail-stat-label"><i class="fas fa-money-bill"></i> Всего заработано</div>
+                        <div class="detail-stat-number" id="monthTotalAmount">0 ₽</div>
+                        <div class="detail-stat-desc" id="monthAvgAmount">среднее 0 ₽/день</div>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 12px; margin-bottom: 16px;">
+                    <div style="flex: 1; background: #dbeafe; border-radius: 12px; padding: 10px;">
+                        <div style="font-size: 11px; color: #1e40af;">Будни (2.75)</div>
+                        <div style="font-size: 16px; font-weight: 700; color: #1e40af;" id="monthWeekdayAmount">0 ₽</div>
+                        <div style="font-size: 11px; color: #1e40af;" id="monthWeekdayHa">0 га</div>
+                    </div>
+                    <div style="flex: 1; background: #fef3c7; border-radius: 12px; padding: 10px;">
+                        <div style="font-size: 11px; color: #92400e;">Выходные (4.125)</div>
+                        <div style="font-size: 16px; font-weight: 700; color: #92400e;" id="monthWeekendAmount">0 ₽</div>
+                        <div style="font-size: 11px; color: #92400e;" id="monthWeekendHa">0 га</div>
+                    </div>
+                </div>
+
+                <div style="font-size: 14px; font-weight: 600; margin-bottom: 10px;">
+                    <i class="fas fa-list"></i> Записи за месяц
+                </div>
+                <div class="month-entries-list" id="monthEntries"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модалка Google Диска -->
+    <div class="modal" id="googleModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span class="modal-title">
+                    <i class="fab fa-google-drive" style="color: #1a73e8;"></i> 
+                    Google Диск
+                </span>
+                <span class="close-btn" onclick="closeGoogleModal()">&times;</span>
+            </div>
+
+            <div id="googleAuthStatus" style="margin-bottom: 20px; padding: 16px; border-radius: 12px; background: #f8f9fa; text-align: center;">
+                <!-- Статус авторизации -->
+            </div>
+
+            <button class="google-btn" onclick="signIn()" id="signInBtn">
+                <i class="fab fa-google"></i> Войти через Google
+            </button>
+
+            <button class="google-btn secondary" onclick="signOut()" id="signOutBtn" style="display: none;">
+                <i class="fas fa-sign-out-alt"></i> Выйти
+            </button>
+
+            <div class="sync-info" id="syncInfo" style="display: none;">
+                <div class="sync-row">
+                    <span class="sync-label">Последняя синхронизация:</span>
+                    <span class="sync-value" id="lastSyncTime">никогда</span>
+                </div>
+                <div class="sync-row">
+                    <span class="sync-label">Файл на диске:</span>
+                    <span class="sync-value" id="fileStatus">не найден</span>
+                </div>
+            </div>
+
+            <button class="google-btn secondary" onclick="syncFromDrive()" id="downloadBtn" style="display: none;">
+                <i class="fas fa-download"></i> Загрузить с Диска
+            </button>
+
+            <button class="google-btn secondary" onclick="syncToDrive()" id="uploadBtn" style="display: none;">
+                <i class="fas fa-upload"></i> Сохранить на Диск
+            </button>
+
+            <div style="font-size: 12px; color: #5f6368; margin-top: 20px; text-align: center;">
+                Данные хранятся в файле "hectare-data.json" на вашем Google Диске
+            </div>
+        </div>
+    </div>
+
+    <!-- Модалка редактирования -->
+    <div class="modal" id="editModal">
+        <div class="modal-sheet">
+            <div class="modal-header">
+                <span class="modal-title"><i class="fas fa-edit"></i> Редактировать</span>
+                <span class="close-btn" onclick="closeModal()">&times;</span>
+            </div>
+            <div style="margin-bottom: 15px;">
+                <input type="hidden" id="editId">
+                <div class="input-group" style="margin-bottom: 12px;">
+                    <label>Дата</label>
+                    <input type="date" class="input-field" id="editDate">
+                </div>
+                <div class="input-group" style="margin-bottom: 12px;">
+                    <label>Гектары</label>
+                    <input type="number" class="input-field" id="editHectares" step="0.01">
+                </div>
+                <div class="day-toggle" id="editDayToggle" style="margin: 12px 0;">
+                    <div class="day-option" data-type="weekday" onclick="setEditDayType('weekday')">Будни</div>
+                    <div class="day-option" data-type="weekend" onclick="setEditDayType('weekend')">Выходной</div>
+                </div>
+            </div>
+            <button class="add-btn" onclick="saveEdit()" style="background: #10b981;">
+                <i class="fas fa-check"></i> Сохранить
+            </button>
+        </div>
+    </div>
+
+    <!-- Уведомление -->
+    <div class="toast" id="toast">
+        <i class="fas fa-check-circle"></i>
+        <span id="toastMessage"></span>
+    </div>
+
+    <input type="file" id="excelFile" accept=".xlsx,.xls,.csv" onchange="handleFileUpload(this)">
+
+    <script>
+        // Данные
+        let entries = [];
+        const WEEKDAY_RATE = 2.75;
+        const WEEKEND_RATE = 4.125;
+        let currentDayType = 'weekday';
+        let sortOrder = 'desc';
+        let selectedMonthKey = null;
+        
+        // Google API
+        let googleAuth = null;
+        let googleDrive = null;
+        let isSignedIn = false;
+        let syncInterval = null;
+        let fileId = null;
+
+        // Месяцы
+        const monthNames = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'];
+        const monthFullNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+
+        // Загрузка данных
+        loadFromLocalStorage();
+        initGoogleAPI();
+
+        // Установка типа дня
+        function setDayType(type) {
+            currentDayType = type;
+            document.querySelectorAll('#dayToggle .day-option').forEach(opt => {
+                opt.classList.remove('active');
+                if(opt.dataset.type === type) opt.classList.add('active');
+            });
+        }
+
+        function setEditDayType(type) {
+            document.querySelectorAll('#editDayToggle .day-option').forEach(opt => {
+                opt.classList.remove('active');
+                if(opt.dataset.type === type) opt.classList.add('active');
+            });
+        }
+
+        // Добавление записи
+        function addEntry() {
+            const date = document.getElementById('newDate').value;
+            const hectares = parseFloat(document.getElementById('newHectares').value);
+            
+            if (!date || !hectares || hectares <= 0) {
+                showToast('Заполните поля!', 'error');
+                return;
+            }
+
+            const amount = hectares * (currentDayType === 'weekday' ? WEEKDAY_RATE : WEEKEND_RATE);
+            
+            entries.push({
+                id: Date.now(),
+                date,
+                hectares,
+                amount,
+                dayType: currentDayType
+            });
+
+            saveAndSync();
+            showToast('Запись добавлена');
+            
+            document.getElementById('newHectares').value = '1';
+        }
+
+        // Удаление
+        function deleteEntry(id) {
+            if (confirm('Удалить запись?')) {
+                entries = entries.filter(e => e.id !== id);
+                saveAndSync();
+                
+                if (selectedMonthKey) {
+                    showMonthDetail(selectedMonthKey);
+                }
+                
+                showToast('Запись удалена');
+            }
+        }
+
+        // Редактирование
+        function editEntry(id) {
+            const entry = entries.find(e => e.id === id);
+            if (!entry) return;
+
+            document.getElementById('editId').value = entry.id;
+            document.getElementById('editDate').value = entry.date;
+            document.getElementById('editHectares').value = entry.hectares;
+            setEditDayType(entry.dayType);
+            
+            document.getElementById('editModal').classList.add('active');
+        }
+
+        function saveEdit() {
+            const id = parseInt(document.getElementById('editId').value);
+            const date = document.getElementById('editDate').value;
+            const hectares = parseFloat(document.getElementById('editHectares').value);
+            
+            let dayType = 'weekday';
+            document.querySelectorAll('#editDayToggle .day-option').forEach(opt => {
+                if(opt.classList.contains('active')) dayType = opt.dataset.type;
+            });
+
+            if (!date || !hectares || hectares <= 0) {
+                showToast('Заполните поля!', 'error');
+                return;
+            }
+
+            const amount = hectares * (dayType === 'weekday' ? WEEKDAY_RATE : WEEKEND_RATE);
+            
+            const index = entries.findIndex(e => e.id === id);
+            if (index !== -1) {
+                entries[index] = { ...entries[index], date, hectares, amount, dayType };
+                saveAndSync();
+                
+                if (selectedMonthKey) {
+                    showMonthDetail(selectedMonthKey);
+                }
+                
+                closeModal();
+                showToast('Запись обновлена');
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('editModal').classList.remove('active');
+        }
+
+        // Google API функции
+        function initGoogleAPI() {
+            gapi.load('client:auth2', async () => {
+                await gapi.client.init({
+                    apiKey: 'AIzaSyCgBzETl34_rwa-me2pugRg1R6zyIidLoo', // Вставьте свой API ключ
+                    clientId: '423801605557-amgfu8g4iiqs1e5saoqoflsg77j65kva.apps.googleusercontent.com', // Вставьте свой Client ID
+                    discoveryDocs: ['https://www.googleapis.com/discovery/v1/apis/drive/v3/rest'],
+                    scope: 'https://www.googleapis.com/auth/drive.file'
+                });
+
+                googleAuth = gapi.auth2.getAuthInstance();
+                googleDrive = gapi.client.drive;
+
+                // Проверяем статус авторизации
+                isSignedIn = googleAuth.isSignedIn.get();
+                updateGoogleStatus();
+
+                googleAuth.isSignedIn.listen(updateGoogleStatus);
+                
+                if (isSignedIn) {
+                    await findOrCreateFile();
+                    startAutoSync();
+                }
+            });
+        }
+
+        function updateGoogleStatus() {
+            isSignedIn = googleAuth?.isSignedIn.get() || false;
+            
+            const statusElement = document.getElementById('googleStatus');
+            const statusText = document.getElementById('googleStatusText');
+            
+            if (isSignedIn) {
+                statusElement.className = 'google-status connected';
+                statusText.textContent = 'Google Диск ✓';
+                
+                document.getElementById('signInBtn').style.display = 'none';
+                document.getElementById('signOutBtn').style.display = 'block';
+                document.getElementById('syncInfo').style.display = 'block';
+                document.getElementById('downloadBtn').style.display = 'block';
+                document.getElementById('uploadBtn').style.display = 'block';
+                
+                const user = googleAuth.currentUser.get();
+                document.getElementById('googleAuthStatus').innerHTML = `
+                    <div style="color: #137333;">
+                        <i class="fas fa-check-circle"></i> Подключено: ${user.getBasicProfile().getEmail()}
+                    </div>
+                `;
+            } else {
+                statusElement.className = 'google-status';
+                statusText.textContent = 'Google Диск';
+                
+                document.getElementById('signInBtn').style.display = 'block';
+                document.getElementById('signOutBtn').style.display = 'none';
+                document.getElementById('syncInfo').style.display = 'none';
+                document.getElementById('downloadBtn').style.display = 'none';
+                document.getElementById('uploadBtn').style.display = 'none';
+                
+                document.getElementById('googleAuthStatus').innerHTML = `
+                    <div style="color: #5f6368;">
+                        <i class="fas fa-cloud"></i> Войдите для синхронизации
+                    </div>
+                `;
+            }
+        }
+
+        async function signIn() {
+            try {
+                await googleAuth.signIn();
+                await findOrCreateFile();
+                startAutoSync();
+                showToast('Вход выполнен');
+            } catch (error) {
+                showToast('Ошибка входа', 'error');
+            }
+        }
+
+        function signOut() {
+            googleAuth.signOut();
+            stopAutoSync();
+            showToast('Выход выполнен');
+        }
+
+        function openGoogleModal() {
+            updateGoogleStatus();
+            document.getElementById('googleModal').classList.add('active');
+        }
+
+        function closeGoogleModal() {
+            document.getElementById('googleModal').classList.remove('active');
+        }
+
+        async function findOrCreateFile() {
+            try {
+                // Ищем файл
+                const response = await googleDrive.files.list({
+                    q: "name='hectare-data.json' and trashed=false",
+                    fields: 'files(id, name, modifiedTime)'
+                });
+
+                if (response.result.files.length > 0) {
+                    fileId = response.result.files[0].id;
+                    const modified = new Date(response.result.files[0].modifiedTime);
+                    document.getElementById('lastSyncTime').textContent = modified.toLocaleString('ru');
+                    document.getElementById('fileStatus').textContent = 'найден';
+                    
+                    // Загружаем данные
+                    await syncFromDrive();
+                } else {
+                    fileId = null;
+                    document.getElementById('fileStatus').textContent = 'будет создан';
+                }
+            } catch (error) {
+                console.error('Error finding file:', error);
+            }
+        }
+
+        async function syncToDrive() {
+            if (!isSignedIn) {
+                showToast('Сначала войдите в Google', 'error');
+                return;
+            }
+
+            updateGoogleStatus('syncing', 'Сохранение...');
+            
+            try {
+                const content = JSON.stringify(entries, null, 2);
+                const blob = new Blob([content], { type: 'application/json' });
+                
+                if (fileId) {
+                    // Обновляем существующий файл
+                    await googleDrive.files.update({
+                        fileId: fileId,
+                        media: {
+                            mimeType: 'application/json',
+                            body: content
+                        }
+                    });
+                } else {
+                    // Создаём новый файл
+                    const response = await googleDrive.files.create({
+                        resource: {
+                            name: 'hectare-data.json',
+                            mimeType: 'application/json'
+                        },
+                        media: {
+                            mimeType: 'application/json',
+                            body: content
+                        },
+                        fields: 'id'
+                    });
+                    fileId = response.result.id;
+                }
+                
+                document.getElementById('lastSyncTime').textContent = new Date().toLocaleString('ru');
+                document.getElementById('fileStatus').textContent = 'найден';
+                updateGoogleStatus('connected', 'Google Диск ✓');
+                showToast('Сохранено на Google Диск');
+            } catch (error) {
+                console.error('Upload error:', error);
+                updateGoogleStatus('error', 'Ошибка');
+                showToast('Ошибка сохранения', 'error');
+            }
+        }
+
+        async function syncFromDrive() {
+            if (!isSignedIn) {
+                showToast('Сначала войдите в Google', 'error');
+                return;
+            }
+
+            if (!fileId) {
+                showToast('Файл ещё не создан', 'error');
+                return;
+            }
+
+            updateGoogleStatus('syncing', 'Загрузка...');
+            
+            try {
+                const response = await googleDrive.files.get({
+                    fileId: fileId,
+                    alt: 'media'
+                });
+
+                const cloudData = response.result;
+                
+                if (cloudData && Array.isArray(cloudData)) {
+                    // Проверяем, есть ли изменения
+                    if (JSON.stringify(cloudData) !== JSON.stringify(entries)) {
+                        entries = cloudData;
+                        saveToLocalStorage();
+                        applyFilters();
+                        updateStats();
+                        updateMonthsGrid();
+                        showToast('Данные обновлены с Google Диска');
+                    }
+                }
+                
+                document.getElementById('lastSyncTime').textContent = new Date().toLocaleString('ru');
+                updateGoogleStatus('connected', 'Google Диск ✓');
+            } catch (error) {
+                console.error('Download error:', error);
+                updateGoogleStatus('error', 'Ошибка');
+                showToast('Ошибка загрузки', 'error');
+            }
+        }
+
+        function updateGoogleStatus(status, text) {
+            const statusElement = document.getElementById('googleStatus');
+            const statusText = document.getElementById('googleStatusText');
+            
+            if (status === 'syncing') {
+                statusElement.className = 'google-status syncing';
+                statusText.textContent = text || 'Синхронизация...';
+            } else if (status === 'error') {
+                statusElement.className = 'google-status error';
+                statusText.textContent = text || 'Ошибка';
+            } else {
+                statusElement.className = isSignedIn ? 'google-status connected' : 'google-status';
+                statusText.textContent = isSignedIn ? 'Google Диск ✓' : 'Google Диск';
+            }
+        }
+
+        function startAutoSync() {
+            if (syncInterval) {
+                clearInterval(syncInterval);
+            }
+            // Синхронизация каждые 2 минуты
+            syncInterval = setInterval(syncFromDrive, 120000);
+        }
+
+        function stopAutoSync() {
+            if (syncInterval) {
+                clearInterval(syncInterval);
+                syncInterval = null;
+            }
+        }
+
+        function saveAndSync() {
+            saveToLocalStorage();
+            syncToDrive(); // Сохраняем на Google Диск
+            applyFilters();
+            updateStats();
+            updateMonthsGrid();
+        }
+
+        // Применение фильтров
+        function applyFilters() {
+            const monthFilter = document.getElementById('monthFilter').value;
+            const sortBy = document.getElementById('sortBy').value;
+            const searchInput = document.getElementById('searchInput').value.toLowerCase();
+
+            let filtered = [...entries];
+
+            if (monthFilter !== 'all') {
+                filtered = filtered.filter(e => new Date(e.date).getMonth().toString() === monthFilter);
+            }
+
+            if (searchInput) {
+                filtered = filtered.filter(e => 
+                    e.date.includes(searchInput) || 
+                    e.amount.toString().includes(searchInput)
+                );
+            }
+
+            filtered.sort((a, b) => {
+                let aVal, bVal;
+                if (sortBy === 'date') {
+                    aVal = new Date(a.date);
+                    bVal = new Date(b.date);
+                } else if (sortBy === 'hectares') {
+                    aVal = a.hectares;
+                    bVal = b.hectares;
+                } else {
+                    aVal = a.amount;
+                    bVal = b.amount;
+                }
+                
+                return sortOrder === 'desc' ? 
+                    (aVal > bVal ? -1 : 1) : 
+                    (aVal > bVal ? 1 : -1);
+            });
+
+            renderList(filtered);
+        }
+
+        function toggleSortOrder() {
+            sortOrder = sortOrder === 'desc' ? 'asc' : 'desc';
+            document.getElementById('sortIcon').className = `fas fa-arrow-${sortOrder === 'desc' ? 'down' : 'up'}`;
+            document.getElementById('sortOrderText').textContent = sortOrder === 'desc' ? 'убыв' : 'возр';
+            applyFilters();
+        }
+
+        // Отрисовка списка
+        function renderList(entriesToRender) {
+            const list = document.getElementById('entriesList');
+            
+            if (entriesToRender.length === 0) {
+                list.innerHTML = '<div style="text-align: center; padding: 30px; color: #94a3b8;">Нет записей</div>';
+                return;
+            }
+
+            list.innerHTML = entriesToRender.map(entry => {
+                const date = new Date(entry.date);
+                const day = date.getDate();
+                const month = monthNames[date.getMonth()];
+                
+                return `
+                    <div class="entry-card">
+                        <div class="entry-date">
+                            <div class="entry-date-day">${day}</div>
+                            <div class="entry-date-month">${month}</div>
+                        </div>
+                        <div class="entry-info">
+                            <div class="entry-main">
+                                <span class="entry-hectares">${entry.hectares.toFixed(2)} га</span>
+                                <span class="entry-amount">${entry.amount.toFixed(2)} ₽</span>
+                            </div>
+                            <span class="entry-type ${entry.dayType === 'weekend' ? 'weekend' : ''}">
+                                ${entry.dayType === 'weekday' ? 'Будний' : 'Выходной'}
+                            </span>
+                        </div>
+                        <div class="entry-actions">
+                            <button class="entry-btn edit" onclick="editEntry(${entry.id})"><i class="fas fa-edit"></i></button>
+                            <button class="entry-btn delete" onclick="deleteEntry(${entry.id})"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Обновление статистики
+        function updateStats() {
+            const total = entries.reduce((s, e) => s + e.amount, 0);
+            const totalHa = entries.reduce((s, e) => s + e.hectares, 0);
+            
+            const now = new Date();
+            const currentMonth = entries.filter(e => {
+                const d = new Date(e.date);
+                return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+            });
+            
+            const monthTotal = currentMonth.reduce((s, e) => s + e.amount, 0);
+            const monthHa = currentMonth.reduce((s, e) => s + e.hectares, 0);
+
+            document.getElementById('totalEarn').textContent = total.toFixed(2) + ' ₽';
+            document.getElementById('totalHectares').textContent = totalHa.toFixed(2) + ' га';
+            document.getElementById('currentMonthEarn').textContent = monthTotal.toFixed(2) + ' ₽';
+            document.getElementById('currentMonthHectares').textContent = monthHa.toFixed(2) + ' га';
+        }
+
+        // Функции для работы с месяцами
+        function getMonthsData() {
+            const monthsData = {};
+            
+            entries.forEach(entry => {
+                const date = new Date(entry.date);
+                const year = date.getFullYear();
+                const month = date.getMonth();
+                const key = `${year}-${month}`;
+                
+                if (!monthsData[key]) {
+                    monthsData[key] = {
+                        year,
+                        month,
+                        entries: [],
+                        totalHa: 0,
+                        totalAmount: 0,
+                        weekdayHa: 0,
+                        weekdayAmount: 0,
+                        weekendHa: 0,
+                        weekendAmount: 0,
+                        days: new Set()
+                    };
+                }
+                
+                monthsData[key].entries.push(entry);
+                monthsData[key].totalHa += entry.hectares;
+                monthsData[key].totalAmount += entry.amount;
+                monthsData[key].days.add(entry.date);
+                
+                if (entry.dayType === 'weekday') {
+                    monthsData[key].weekdayHa += entry.hectares;
+                    monthsData[key].weekdayAmount += entry.amount;
+                } else {
+                    monthsData[key].weekendHa += entry.hectares;
+                    monthsData[key].weekendAmount += entry.amount;
+                }
+            });
+            
+            return monthsData;
+        }
+
+        function updateMonthsGrid() {
+            const monthsData = getMonthsData();
+            const grid = document.getElementById('monthsGrid');
+            
+            if (Object.keys(monthsData).length === 0) {
+                grid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; padding: 20px; color: #94a3b8;">Нет данных за месяцы</div>';
+                document.getElementById('monthDetail').style.display = 'none';
+                return;
+            }
+
+            const sortedMonths = Object.values(monthsData).sort((a, b) => {
+                if (a.year !== b.year) return b.year - a.year;
+                return b.month - a.month;
+            });
+
+            grid.innerHTML = sortedMonths.map(m => {
+                const key = `${m.year}-${m.month}`;
+                const isActive = selectedMonthKey === key;
+                const daysCount = m.days.size;
+                const avgPerDay = m.totalAmount / daysCount || 0;
+                
+                return `
+                    <div class="month-card ${isActive ? 'active' : ''}" onclick="showMonthDetail('${key}')">
+                        <div class="month-header">
+                            <span class="month-name">${monthFullNames[m.month]}</span>
+                            <span class="month-year">${m.year}</span>
+                        </div>
+                        <div class="month-stats">
+                            <div class="month-stat-row">
+                                <span class="month-stat-label">💰 Заработок:</span>
+                                <span class="month-stat-value">${m.totalAmount.toFixed(2)} ₽</span>
+                            </div>
+                            <div class="month-stat-row">
+                                <span class="month-stat-label">🌾 Гектары:</span>
+                                <span class="month-stat-value hectares">${m.totalHa.toFixed(2)} га</span>
+                            </div>
+                            <div class="month-stat-row">
+                                <span class="month-stat-label">📅 Дней:</span>
+                                <span class="month-stat-value">${daysCount}</span>
+                            </div>
+                            <div class="month-stat-row">
+                                <span class="month-stat-label">⚡ Средний:</span>
+                                <span class="month-stat-value">${avgPerDay.toFixed(2)} ₽/день</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function showMonthDetail(key) {
+            selectedMonthKey = key;
+            const [year, month] = key.split('-').map(Number);
+            
+            const monthsData = getMonthsData();
+            const data = monthsData[key];
+            
+            if (!data) return;
+
+            document.getElementById('selectedMonthTitle').textContent = `${monthFullNames[month]} ${year}`;
+            
+            const daysCount = data.days.size;
+            document.getElementById('monthBadges').innerHTML = `
+                <span class="badge"><i class="fas fa-calendar-day"></i> ${daysCount} дней</span>
+                <span class="badge weekday"><i class="fas fa-sun"></i> ${data.entries.filter(e => e.dayType === 'weekday').length} будних</span>
+                <span class="badge weekend"><i class="fas fa-star"></i> ${data.entries.filter(e => e.dayType === 'weekend').length} выходных</span>
+            `;
+
+            document.getElementById('monthTotalHa').textContent = data.totalHa.toFixed(2) + ' га';
+            document.getElementById('monthTotalAmount').textContent = data.totalAmount.toFixed(2) + ' ₽';
+            
+            const avgHa = data.totalHa / daysCount || 0;
+            const avgAmount = data.totalAmount / daysCount || 0;
+            document.getElementById('monthAvgHa').textContent = `среднее ${avgHa.toFixed(2)} га/день`;
+            document.getElementById('monthAvgAmount').textContent = `среднее ${avgAmount.toFixed(2)} ₽/день`;
+
+            document.getElementById('monthWeekdayAmount').textContent = data.weekdayAmount.toFixed(2) + ' ₽';
+            document.getElementById('monthWeekdayHa').textContent = data.weekdayHa.toFixed(2) + ' га';
+            document.getElementById('monthWeekendAmount').textContent = data.weekendAmount.toFixed(2) + ' ₽';
+            document.getElementById('monthWeekendHa').textContent = data.weekendHa.toFixed(2) + ' га';
+
+            const sortedEntries = data.entries.sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            document.getElementById('monthEntries').innerHTML = sortedEntries.map(entry => {
+                const date = new Date(entry.date).toLocaleDateString('ru');
+                return `
+                    <div class="month-entry-item">
+                        <span class="month-entry-date">${date}</span>
+                        <div class="month-entry-details">
+                            <span class="month-entry-ha">${entry.hectares.toFixed(2)} га</span>
+                            <span class="month-entry-amount">${entry.amount.toFixed(2)} ₽</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('monthDetail').style.display = 'block';
+            updateMonthsGrid();
+        }
+
+        // Сохранение/загрузка
+        function saveToLocalStorage() {
+            localStorage.setItem('hectareEntries', JSON.stringify(entries));
+        }
+
+        function loadFromLocalStorage() {
+            const saved = localStorage.getItem('hectareEntries');
+            if (saved) {
+                entries = JSON.parse(saved);
+                applyFilters();
+                updateStats();
+                updateMonthsGrid();
+                
+                if (selectedMonthKey) {
+                    showMonthDetail(selectedMonthKey);
+                }
+            }
+        }
+
+        function clearAllData() {
+            if (confirm('Удалить все записи?')) {
+                entries = [];
+                selectedMonthKey = null;
+                saveAndSync();
+                applyFilters();
+                updateStats();
+                updateMonthsGrid();
+                document.getElementById('monthDetail').style.display = 'none';
+                showToast('Все данные удалены');
+            }
+        }
+
+        // Excel
+        function exportToExcel() {
+            if (entries.length === 0) {
+                showToast('Нет данных', 'error');
+                return;
+            }
+
+            const data = entries.map(e => ({
+                'Дата': new Date(e.date).toLocaleDateString('ru'),
+                'Гектары': e.hectares,
+                'Сумма': e.amount,
+                'Тип дня': e.dayType === 'weekday' ? 'Будний' : 'Выходной'
+            }));
+
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Зарплата');
+            XLSX.writeFile(wb, `гектары_${new Date().toISOString().slice(0,10)}.xlsx`);
+            showToast('Excel готов');
+        }
+
+        function importFromExcel() {
+            document.getElementById('excelFile').click();
+        }
+
+        function handleFileUpload(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const json = XLSX.utils.sheet_to_json(sheet);
+
+                    json.forEach(row => {
+                        let date = row['Дата'] || row['date'] || new Date().toISOString().slice(0,10);
+                        let hectares = parseFloat(row['Гектары'] || row['hectares'] || 0);
+                        
+                        if (typeof date === 'number') {
+                            date = new Date((date - 25569) * 86400 * 1000).toISOString().slice(0,10);
+                        }
+
+                        if (hectares > 0) {
+                            const dayType = (row['Тип дня'] || '').includes('Выходной') ? 'weekend' : 'weekday';
+                            const amount = hectares * (dayType === 'weekday' ? WEEKDAY_RATE : WEEKEND_RATE);
+                            
+                            entries.push({
+                                id: Date.now() + Math.random(),
+                                date,
+                                hectares,
+                                amount,
+                                dayType
+                            });
+                        }
+                    });
+
+                    saveAndSync();
+                    showToast(`Импорт: +${json.length} записей`);
+                } catch (err) {
+                    showToast('Ошибка импорта', 'error');
+                }
+                input.value = '';
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // Уведомления
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.className = `toast ${type}`;
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+
+        // Инициализация
+        window.onclick = (e) => {
+            if (e.target === document.getElementById('editModal')) {
+                closeModal();
+            }
+            if (e.target === document.getElementById('googleModal')) {
+                closeGoogleModal();
+            }
+        }
+    </script>
+</body>
+</html>
